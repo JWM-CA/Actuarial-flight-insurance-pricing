@@ -1,0 +1,43 @@
+name: Keep Streamlit App Awake
+
+on:
+  schedule:
+    # UTC 기준 12시간마다 실행 (몬트리올 시간 오전 7시, 오후 7시)
+    - cron: '0 0,12 * * *'
+  workflow_dispatch:
+
+jobs:
+  wake-up:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Playwright
+        run: |
+          pip install playwright
+          playwright install chromium
+
+      - name: Wake up Streamlit app
+        env:
+          APP_URL: "https://actuarial-flight-insurance-pricing.streamlit.app/"
+        run: |
+          python -c "
+          import os
+          from playwright.sync_api import sync_playwright
+
+          url = os.environ['APP_URL']
+          with sync_playwright() as p:
+              browser = p.chromium.launch()
+              page = browser.new_page()
+              page.goto(url, timeout=60000)
+              page.wait_for_timeout(5000)
+              wake_btn = page.locator('button:has-text(\"Yes, get this app back up\")')
+              if wake_btn.count() > 0:
+                  wake_btn.click()
+                  page.wait_for_timeout(20000)
+              print('Checked:', page.title())
+              browser.close()
+          "
