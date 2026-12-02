@@ -1,0 +1,5 @@
+streamlit>=1.39.0
+pandas
+numpy
+statsmodels==0.14.6
+altair
